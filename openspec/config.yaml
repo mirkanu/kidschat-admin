@@ -1,0 +1,102 @@
+schema: spec-driven
+
+# Project context.
+#
+# This reaches every proposal the agent writes. It carries the facts an agent
+# cannot infer quickly from the code, and the constraints that are easy to
+# break by accident.
+
+context: |
+  ## What this is
+
+  **KidsChat** — a private, self-hosted AI chat service for two children,
+  with a parent admin panel. This repository is the **admin panel**, not the
+  chat frontend: LibreChat is the chat frontend and lives on Railway, and the
+  admin manages it through the Railway API.
+
+  The core value: children can safely explore and learn through AI
+  conversation, with content guardrails a parent controls and trusts.
+
+  ## Stack
+
+  - Next.js (App Router, TypeScript), React, Tailwind CSS 4
+  - MongoDB 7 — `MONGODB_URI`; the admin and the database are the
+    `kidai-admin` and `kidai-mongo` containers on the Hetzner VPS
+  - NextAuth.js — parent accounts only, registration closed
+  - Resend for email; `@anthropic-ai/sdk` for the admin chatbot and the
+    Rules Editor
+  - image-search-mcp — a custom MCP sidecar on the VPS (port 8080)
+  - jest with ts-jest; tests live in `tests/**/*.test.ts`
+  - The `@/` alias maps to `src/`
+
+  ## The architectural constraints that matter
+
+  - **The Railway env vars are load-bearing.** `RAILWAY_API_TOKEN`,
+    `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` and
+    `RAILWAY_SERVICE_LIBRECHAT_ID` are how the admin starts and stops
+    LibreChat on demand — that is the mechanism behind quota and cost
+    enforcement pausing the chat. Do not remove them, and do not propose
+    migrating LibreChat to the VPS.
+  - **LibreChat stays on Railway deliberately.** Only the admin panel moved
+    to Hetzner (2026-04-25).
+  - **The safety system prompt is the guardrail.** Every conversation runs
+    under a parent-controlled prompt (Reformed theology alignment, no
+    profanity, age-appropriate, anti-cheating). It lives in `librechat.yaml`,
+    hosted as a GitHub Gist and referenced by LibreChat through `CONFIG_PATH`.
+    The Rules Editor edits that Gist, with AI review, a test sandbox, deploy
+    and rollback.
+  - **Cost caps are enforced by LibreChat, not by the admin.** Per-child daily
+    and monthly caps use LibreChat-native `balances.tokenCredits`, and the
+    hard stop is LibreChat's own "Insufficient Funds" message — not a
+    chat-thread injection.
+  - **Deletion is blocked at the database.** A restricted MongoDB user blocks
+    `remove` on conversations and messages.
+  - **Safety alerts are deduplicated** (one hour), so a single incident does
+    not become a burst of emails.
+  - Presets are six switchable personas (Friendly Tutor, Casual Buddy,
+    Balanced Helper, Standard Formal, Drawing Studio, Image Search) with
+    age-appropriate guardrails enforced server-side.
+
+  ## Deployment
+
+  - **The admin panel runs on the Hetzner VPS** as the `kidai-admin`
+    container on port 3002, with `kidai-mongo` beside it. The compose file
+    lives in the `hetzner-vps` repository.
+  - Auto-deploy: GitHub Actions → SSH → `docker compose up --build -d`.
+  - `kidai.gsdlabs.dev` serves the admin panel.
+  - **The gsd-dev box holds the codebase, not an instance.** Nothing is built
+    or served from there, and production is untouched by anything done to it.
+
+  ## Secrets
+
+  - Credentials live in Doppler on the dev box; read them through `secret` —
+    never out of a file, never on a command line. The project's own
+    `.env.local` is gitignored and must never be committed.
+  - The shared services file on the VPS carries the `KIDAI_`-prefixed names:
+    `KIDAI_MONGODB_URI`, `KIDAI_NEXTAUTH_SECRET`, `KIDAI_NEXTAUTH_URL`,
+    `KIDAI_ANTHROPIC_API_KEY`, `KIDAI_AUTH_SECRET`, `KIDAI_AUTH_TRUST_HOST`.
+  - Services this project uses: Umami (`KIDAI_UMAMI_WEBSITE_ID`), BetterStack
+    monitor `gsd-KidAI`, Cloudflare R2 bucket `gsd-kidai`, Sentry
+    (`KIDAI_SENTRY_DSN`), and Telegram for file push to the owner.
+
+  ## Conventions
+
+  - Double quotes, 2-space indent, semicolons, trailing commas.
+  - Imports use the `@/` alias (`@/lib/email-utils`).
+  - API routes are `route.ts` in a directory named for the path segment
+    (`src/app/api/notify/safety-alert/route.ts`).
+  - Components are kebab-case.tsx under `src/components/dashboard/`.
+  - Interfaces are PascalCase with no `I` prefix.
+  - **jest, not vitest**: `npm test` runs `jest --passWithNoTests` over
+    `tests/**/*.test.ts`.
+
+  ## Planning and tracking
+
+  - Planning documents live in `.planning/` — plain markdown, readable, never
+    written. It is the record of why the project is the way it is, not the
+    next task.
+  - On this box the planning workflow is **OpenSpec**: `openspec/config.yaml`
+    holds the project context every proposal inherits, and new work goes in
+    `openspec/changes/<name>/`. The skills are `openspec-propose`,
+    `openspec-apply-change`, `openspec-explore`, `openspec-update-change`,
+    `openspec-sync-specs` and `openspec-archive-change`.

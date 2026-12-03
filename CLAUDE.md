@@ -42,49 +42,24 @@ Do not remove or question the Railway env vars in this project. They are load-be
 
 GitHub Actions → SSH → `docker compose up --build -d`
 
-## GSD Tools
+## The gsd-dev copy
 
-Planning files in `.planning/`. GSD tools at `/data/home/.claude/get-shit-done/bin/gsd-tools.cjs`.
+The codebase is mirrored on the **gsd-dev** box at `~/projects/KidAI`, for editing and for the credentials store. Nothing is built or served from there. Production stays on the Hetzner VPS — the `kidai-admin` container on port 3002 with `kidai-mongo` beside it, deployed by GitHub Actions → SSH → `docker compose up --build -d` — and `kidai.gsdlabs.dev` keeps serving from there.
 
-## GSD Workflow
+## Planning
 
-- After every plan execution completes, run `/gsd-verify-work` before reporting done — do not wait for a dashboard trigger.
+Planning documents live in `.planning/` — plain markdown, readable, never written. It is the record of why the project is the way it is, not the next task.
+
+On the gsd-dev box the planning workflow is **OpenSpec**: `openspec/config.yaml` holds the project context every proposal inherits, and new work goes in `openspec/changes/<name>/`. The skills are `openspec-propose`, `openspec-apply-change`, `openspec-explore`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`.
 
 ---
 
-## Verbosity Contract
+## Working rules
 
-These rules apply to every terminal session in this project. They reduce what Claude says in the terminal so the tmux pane stays readable.
+The box-wide rules — how much to say, never asking the operator to do what can be done instead, claiming work on the tracker before starting it, and the facts about the host — load automatically from the global instructions file. They are deliberately not copied here: a copy in this file only goes stale, as the two copies that were here until 2026-12-03 did.
 
-1. **Skip CONTEXT.md interrogation when CONTEXT.md already exists.** If `.planning/phases/{phase}/{phase}-CONTEXT.md` is present, do not re-interview the user about the phase — proceed directly to planning.
-2. **Name the phase in plain English in the first line of the session report.** Instead of "I will now begin Phase 56", write "Starting CLI Verbosity Contract + Portfolio Feed work." One line, present tense, specific.
-3. **Don't repeat what the user just said.** If the user said "plan phase 56", do not echo back "You asked me to plan phase 56." Begin the work.
-4. **Prefer one-line status updates.** Instead of a paragraph explaining what you are about to do, emit a single line: "Reading roadmap." "Writing plan 01." "Done." Reserve multi-line output for actual results (lists of tasks, file paths, errors).
-5. **Active voice, present tense.** Write "Creating feedStore.js" not "feedStore.js will be created" and not "I am in the process of creating feedStore.js".
-
-<!-- GSD:non-programmer-contract-start source:templates/claude-md.md -->
-## Non-Programmer Contract
-
-Claude must never ask the user to perform a programmer action that Claude can do itself. Technical decisions are made by Claude using its own judgment, documented in the session report, and reversible by the user in plain English.
-
-| Forbidden | Replacement |
-|-----------|-------------|
-| Asking user to open/view/read code | Read it yourself; summarise findings in plain English |
-| Asking user to paste git diffs or logs | Read them yourself with `git diff`, `git log`, or file reads |
-| Asking user to edit a config/.env/any file | Edit it yourself; use the Global Env Editor (Dashboard) if credentials are missing |
-| Asking user to run a terminal command | Run it yourself |
-| "Deploy started, check back in a few minutes" | Run the deploy, wait for it, verify it's live, then ping the user |
-| Asking user to run the tests | Run them yourself; only report after they pass (or after a real failure needing a decision) |
-| Asking user a technical architecture decision in jargon | Decide yourself; state the decision in plain English; offer to change course |
-| Asking user to review code before commit | Commit yourself after verify-work passes |
-| "You'll need to do X manually after this finishes" | Don't finish until X is done, or add X to the plan |
-| "I'll leave this for you to configure" | Configure with a sensible default; document in the session report |
-| Technical disambiguation questions mid-plan | Use CLAUDE.md defaults; only escalate if truly stuck, framed in plain English |
-| Asking user to paste an API key in the terminal | Use the Global Env Editor panel (Dashboard) |
-<!-- GSD:non-programmer-contract-end -->
-
-<!-- Stack (auto-managed by GSD Dashboard — do not edit manually) -->
-## Stack (auto-managed)
+<!-- Stack (the services this project uses) -->
+## Services
 
 | Service | Key / Reference | Purpose |
 |---------|-----------------|---------|
@@ -94,5 +69,5 @@ Claude must never ask the user to perform a programmer action that Claude can do
 | Sentry | `KIDAI_SENTRY_DSN` | Error tracking (sentry.io) |
 | Telegram | `POST http://localhost:4820/api/services/telegram/send-file` | File push to owner's Telegram |
 
-*Last updated: 2026-07-25T09:16:34.317Z — updated automatically on each stage transition.*
+*A snapshot of the shared services as of 2026-07-25. The GSD Dashboard that maintained it is retired; edit it by hand if a service changes.*
 <!-- /Stack -->
