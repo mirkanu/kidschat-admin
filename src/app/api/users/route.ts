@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getMongoClient } from "@/lib/mongodb";
+import { provisionAccount } from "@/lib/user-provisioning";
 import bcryptjs from "bcryptjs";
 
 export interface NotificationPrefs {
@@ -80,15 +81,35 @@ export async function POST(request: Request) {
     username: email.split("@")[0],
     password: hashedPassword,
     role,
-    emailVerified: false,
+    // Accounts created by a parent through the admin panel are trusted, and
+    // LibreChat is deployed without an email provider — so there is no mail
+    // transport to verify them with. Verified on creation; see
+    // src/lib/user-provisioning.ts.
+    emailVerified: true,
+    provider: "local",
     createdAt: now,
     updatedAt: now,
   });
 
+  const userId = result.insertedId.toString();
+
+  // Give the account its budget and preset access now, rather than waiting
+  // for the midnight cron. Best-effort: the account is already created, so a
+  // provisioning failure must not lose it.
+  try {
+    await provisionAccount(
+      { userId, role: role as "ADMIN" | "USER" },
+      db,
+      session.user?.id
+    );
+  } catch (err) {
+    console.error("[users] provisioning failed for", userId, err);
+  }
+
   return NextResponse.json(
     {
       user: {
-        id: result.insertedId.toString(),
+        id: userId,
         name,
         email: email.toLowerCase(),
         role,
